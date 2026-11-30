@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="AtomicX">
+  <title>AtomicX</title>
+  <g>
+    <rect x="56.00" y="56.00" width="84.21" height="84.21" rx="18.53" fill="#10E0B0"/>
+    <rect x="161.26" y="56.00" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="266.53" y="56.00" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="371.79" y="56.00" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="56.00" y="161.26" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="161.26" y="161.26" width="84.21" height="84.21" rx="18.53" fill="#06B6D4"/>
+    <rect x="266.53" y="161.26" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="371.79" y="161.26" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="56.00" y="266.53" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="161.26" y="266.53" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="266.53" y="266.53" width="84.21" height="84.21" rx="18.53" fill="#3B82F6"/>
+    <rect x="371.79" y="266.53" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="56.00" y="371.79" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="161.26" y="371.79" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="266.53" y="371.79" width="84.21" height="84.21" rx="18.53" fill="#8A8780" fill-opacity="0.16"/>
+    <rect x="371.79" y="371.79" width="84.21" height="84.21" rx="18.53" fill="#8B5CF6"/>
+  </g>
+</svg>

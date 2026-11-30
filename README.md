@@ -1,3 +1,20 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logos/atomicx-logo-on-dark.svg">
+    <img alt="AtomicX" src="logos/atomicx-logo-on-light.svg" width="420">
+  </picture>
+</p>
+
+<p align="center"><b>Cooperative multithreading in C++11, from an Arduino Nano to your desktop.</b><br>
+AVR · ESP8266 · ESP32 · STM32 · Linux · macOS</p>
+
+AtomicX 2 runs many threads on one processor, each until it hands the
+processor back by itself (`yield()`): nothing interrupts it. A thread is an
+ordinary object: derive a class from `ax::thread_item`, write its `run()`, and
+construct it with an `ax::thread_context`; constructing it registers the
+thread, destroying it removes it. It is a prototype (`2.0.0.proto`); see
+[spec.md](spec.md) for what is built and what is not.
+
 Initial
 
 Arduino test
@@ -23,3 +40,51 @@ make nanoemu NANOEMU_OPTS="--ram 8K"   # test with 8 KB of RAM instead of 2 KB (
 The emulator runs the `.elf`, so it shows the source line being executed, the current function and the values of the globals used on that line.
 
 On Apple Silicon without Rosetta, install the native compiler from [arduino-avr-arm64](https://github.com/solariun/arduino-avr-arm64) so arduino-cli can build.
+
+## Logo
+
+![The AtomicX logo set](logos/atomicx-logo-sheet.png)
+
+The name, with the mark on its right: four threads (rows) over four turns
+(columns); in each turn one thread runs (lit) and the others wait (faint).
+That is cooperative scheduling. The logo follows the same rules as
+[Graphicx](https://github.com/solariun/Graphicx)'s. Everything is in
+[`logos/`](logos); every SVG is outlined (no font needed), every PNG is
+rendered from its SVG.
+
+| File | Use it for |
+|------|------------|
+| `atomicx-logo-on-dark.svg` / `.png` | the logo on dark backgrounds (light text) |
+| `atomicx-logo-on-light.svg` / `.png` | the logo on light backgrounds (dark text) |
+| `atomicx-logo-mono-white.svg` / `-mono-black` | one color, or over photos and gradients |
+| `atomicx-stacked-on-dark.svg` / `-on-light` | square-ish spaces: the mark above the name |
+| `atomicx-mark.svg` / `.png` | the mark alone, transparent |
+| `atomicx-icon-dark.svg` / `-light` (1024 px PNG) | avatars and app icons: the mark on a rounded tile |
+| `favicon.svg`, `favicon-32.png`, `favicon-64.png` | web pages |
+| `atomicx-banner-dark.png` / `-light` (1280 x 640) | GitHub's social preview, posts and slides |
+| `atomicx-logo.ans` | the logo as truecolor terminal text: `cat logos/atomicx-logo.ans` |
+| `atomicx-logo.txt` | the same in plain ASCII (serial consoles, source comments) |
+| `atomicx-logo-sheet.png` | every option and the palette on one page |
+
+**Rules:** keep the grid 4 x 4 with the lit squares on the diagonal, in the
+order and colors given; keep clear space of one square around the logo; use
+the mono versions only where color is not possible. **Colors:** turns
+`#10E0B0` `#06B6D4` `#3B82F6` `#8B5CF6`, waiting squares the text color at
+16 %; text `#F4F1EA` on dark, `#121216` on light; background `#0E0E12` /
+`#F7F5F0`. The name is set in [Inter Display](https://rsms.me/inter/)
+SemiBold (SIL Open Font License 1.1), converted to outlines; the font itself is
+not part of this repository.
+
+```
+                                                  ...                         :--:.............
+                 --:                              +@%.                        =**=.:::.:::.:::.
+         ...     #@*      ...         ..    ...   .-:     ...                 .::..:::.........
+      :*%%%%#+.+%%@%%# :+%%@%#+. -%%=#%@%+-#%@%*: =%%  -*%@%%#=.:#%+. -%%=.   .::.-++=.:::.:::.
+     .**=. .#@*..#@*..-%@=..:*@%:-@@+..-%@#:.:#@# =@% =@%-..:#%+ .*@*+%#:     .....:::.::......
+      :+*###%@#  #@*  *@#    .@@=-@@.   %@=   +@% =@% %@*         .+@@#.      .::..:::.===.:::.
+     -@@=...#@#  #@*  =@%:   -@@--@@.   %@=   +@% =@% *@#.  .=+= .=%%#@*.     .........---.....
+     :#@#++#%@#  +@%*+.+%%**#%%= -@@.   %@=   +@% =@% .*%%**#@#::#@*..+%%-    .::..:::.:::.===:
+      .:---.:-:   .--:  .:-=-:.  .--.   --:   :-- :--   .-==-:  :--.   :--.   .............---.
+```
+
+(`logos/atomicx-logo.txt`, made with Graphicx's `gfx-convert -s ascii -w 100`.)
