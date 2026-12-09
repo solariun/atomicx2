@@ -25,7 +25,7 @@ arduino-cli compile --upload  --fqbn arduino:avr:nano --programmer usbasp simple
 
 ## Run on the Nano emulator
 
-[nanoemu](https://github.com/solariun/nanoemu) is linked as a git submodule in `nanoemu/`. After cloning, run `git submodule update --init` (the Makefile also does this on first use).
+[nanoemu](https://github.com/solariun/nanoemu) is linked as a git submodule in `nanoemu/`. Every `make` updates it, and the Graphicx submodule inside it, to the commits this repository records (`git submodule update --init --recursive`); `make UPDATE=0` leaves them as they are.
 
 ```bash
 make nano_bin                 # compile arduino/simple with arduino-cli into arduino/bin (.hex .bin .elf)

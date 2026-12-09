@@ -21,6 +21,17 @@
 #//
 #// See LICENSE file for the complete information
 
+# Submodules (nanoemu, and its own Graphicx): every `make` first syncs and
+# updates them recursively to the commits this repository records;
+# `make UPDATE=0` leaves them as they are (offline, or a submodule being
+# worked on).  A failed update (offline) warns and builds with what is there.
+UPDATE ?= 1
+ifeq ($(UPDATE),1)
+ifneq ($(wildcard .git),)
+SUBMODULES_UPDATED := $(shell git submodule sync --recursive >/dev/null 2>&1; git submodule update --init --recursive >/dev/null 2>&1 || echo "warning: git submodule update failed (offline?); building with the submodules as they are; UPDATE=0 skips this" >&2)
+endif
+endif
+
 # define the C compiler to use
 CC = g++
 
@@ -82,6 +93,7 @@ help:
 	@echo "  make nanoemu_headless     - The same without UI: run SECS=$(SECS) simulated seconds, serial to stdout"
 	@echo "  make nanoemu_serial       - Run it in real time with no UI: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
 	@echo "  make nodemcu              - Compile and upload code to NodeMCU ESP8266"
+	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule update --init --recursive)"
 	@echo "  make depend               - Generate dependencies using makedepend"
 	@echo "  make document             - Generate documentation using Doxygen"
 
@@ -149,12 +161,10 @@ nano_bin:
 	else echo "note: avr-objcopy not runnable, skipping $(SKETCH).ino.bin (the .hex works too)"; fi
 	@ls -1 $(NANO_BIN)
 
-# Build the emulator from the submodule (fetches it on first use, rebuilds when its source changes)
-$(NANOEMU_DIR)/nanoemu.cpp:
-	git submodule update --init $(NANOEMU_DIR)
-
-$(NANOEMU): $(NANOEMU_DIR)/nanoemu.cpp
-	$(MAKE) -C $(NANOEMU_DIR)
+# Build the emulator from the submodule (already updated above); its own
+# Makefile decides what to rebuild (UPDATE=0: the submodules are done).
+$(NANOEMU):
+	$(MAKE) -C $(NANOEMU_DIR) UPDATE=0
 
 # runs the .elf: same code as the .hex plus debug symbols (source view, function names, variables)
 nanoemu: nano_bin $(NANOEMU)
@@ -167,7 +177,7 @@ nanoemu_headless: nano_bin $(NANOEMU)
 nanoemu_serial: nano_bin $(NANOEMU)
 	./$(NANOEMU) $(NANOEMU_ARGS) --serial $(NANO_ELF)
 
-.PHONY: nano_bin nanoemu nanoemu_headless nanoemu_serial
+.PHONY: nano_bin nanoemu nanoemu_headless nanoemu_serial $(NANOEMU)
 
 # Target to compile and upload code to NodeMCU ESP8266
 nodemcu:
