@@ -27,7 +27,7 @@ arduino-cli compile --upload  --fqbn arduino:avr:nano --programmer usbasp simple
 
 [arduinoEmu](https://github.com/solariun/arduinoEmu) is linked as a git submodule in `arduinoEmu/`. Every `make` updates it, and the Graphicx submodule inside it, to the commits this repository records (`git submodule update --init --recursive`); `make UPDATE=0` leaves them as they are.
 
-Every target exists for each board: `nano`, `mega`, `zero` (Arduino Zero, Cortex-M0+) and `due` (Arduino Due, Cortex-M3).
+Every target exists for each board: `nano`, `mega`, `zero` (Arduino Zero, Cortex-M0+) and `due` (Arduino Due, Cortex-M3); `make help` names them all, board by board.
 
 ```bash
 make zero_bin                 # compile arduino/simple for the Zero into arduino/bin/zero (.elf .hex .bin)

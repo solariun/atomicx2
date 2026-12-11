@@ -87,12 +87,12 @@ help:
 	@echo "  make nano_flash           - Compile and upload code to Arduino Nano"
 	@echo "  make nano                 - Compile and upload code to Arduino Nano using serial use SOURCE=/dev/ttyUSB#"
 	@echo "  make bootloader_nano      - Burn bootloader to Arduino Nano"
-	@echo "  Emulator targets, BOARD one of: $(EMU_BOARDS)"
-	@echo "  make BOARD_bin            - Compile arduino/$(SKETCH) for BOARD into arduino/bin/BOARD (.elf .hex .bin), e.g. make zero_bin"
-	@echo "  make BOARDemu             - Compile and run it in the arduinoEmu emulator (TUI, with debug symbols), e.g. make dueemu"
-	@echo "  make BOARDemu BREAK=simple.ino:56 - The same, stopping at a breakpoint (function | file:line | 0xADDR)"
-	@echo "  make BOARDemu_headless    - The same without UI: run SECS=$(SECS) simulated seconds, serial to stdout"
-	@echo "  make BOARDemu_serial      - Run it in real time with no UI: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
+	@echo "  Emulator targets (arduinoEmu), one set per board:"
+	@$(foreach b,$(EMU_BOARDS),printf "    %-5s %-40s make %-9s make %-9s make %-18s make %s\n" "$(b)" "$(NAME_$(b))" "$(b)_bin" "$(b)emu" "$(b)emu_headless" "$(b)emu_serial";)
+	@echo "  make <board>_bin           - Compile arduino/$(SKETCH) into arduino/bin/<board> (.elf .hex .bin)"
+	@echo "  make <board>emu            - Compile and run it in the emulator's TUI; BREAK=simple.ino:56 stops there (function | file:line | 0xADDR)"
+	@echo "  make <board>emu_headless   - No UI: SECS=$(SECS) simulated seconds, serial to stdout"
+	@echo "  make <board>emu_serial     - No UI, real time: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
 	@echo "  make test_emu             - Every board headless for TEST_SECS=$(TEST_SECS) s: all six threads must run, no fault"
 	@echo "  make nodemcu              - Compile and upload code to NodeMCU ESP8266"
 	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule update --init --recursive)"
@@ -147,12 +147,17 @@ SECS       ?= 5
 TEST_SECS  ?= 1
 TEST_THREADS = 6
 
-# The boards and their arduino-cli FQBNs; a new board is one more name and one FQBN
+# The boards, their arduino-cli FQBNs and names; a new board is one more name, FQBN and NAME
 EMU_BOARDS  = nano mega zero due
 FQBN_nano   = arduino:avr:nano
 FQBN_mega   = arduino:avr:mega:cpu=atmega2560
 FQBN_zero   = arduino:samd:arduino_zero_native
 FQBN_due    = arduino:sam:arduino_due_x
+NAME_nano   = Arduino Nano (ATmega328P)
+NAME_mega   = Arduino Mega 2560 (ATmega2560)
+NAME_zero   = Arduino Zero (ATSAMD21G18A, Cortex-M0+)
+NAME_due    = Arduino Due (ATSAM3X8E, Cortex-M3)
+# Not here: the ATtiny2313 (2 KB flash, 128 B RAM: the sketch needs 7 KB / 272 B on the Nano, A27)
 
 # BREAK=where: breakpoint(s): function | file:line | 0xADDR, e.g. BREAK=simple.ino:56
 EMU_ARGS  = $(foreach b,$(BREAK),-b $(b))
