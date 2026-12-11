@@ -21,7 +21,7 @@
 #//
 #// See LICENSE file for the complete information
 
-# Submodules (nanoemu, and its own Graphicx): every `make` first syncs and
+# Submodules (arduinoEmu, and its own Graphicx): every `make` first syncs and
 # updates them recursively to the commits this repository records;
 # `make UPDATE=0` leaves them as they are (offline, or a submodule being
 # worked on).  A failed update (offline) warns and builds with what is there.
@@ -87,11 +87,13 @@ help:
 	@echo "  make nano_flash           - Compile and upload code to Arduino Nano"
 	@echo "  make nano                 - Compile and upload code to Arduino Nano using serial use SOURCE=/dev/ttyUSB#"
 	@echo "  make bootloader_nano      - Burn bootloader to Arduino Nano"
-	@echo "  make nano_bin             - Compile arduino/$(SKETCH) for the Nano into arduino/bin (.hex .bin .elf)"
-	@echo "  make nanoemu              - Compile and run it in the nanoemu emulator (TUI, with debug symbols)"
-	@echo "  make nanoemu BREAK=simple.ino:56 - The same, stopping at a breakpoint (function | file:line | 0xADDR)"
-	@echo "  make nanoemu_headless     - The same without UI: run SECS=$(SECS) simulated seconds, serial to stdout"
-	@echo "  make nanoemu_serial       - Run it in real time with no UI: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
+	@echo "  Emulator targets, BOARD one of: $(EMU_BOARDS)"
+	@echo "  make BOARD_bin            - Compile arduino/$(SKETCH) for BOARD into arduino/bin/BOARD (.elf .hex .bin), e.g. make zero_bin"
+	@echo "  make BOARDemu             - Compile and run it in the arduinoEmu emulator (TUI, with debug symbols), e.g. make dueemu"
+	@echo "  make BOARDemu BREAK=simple.ino:56 - The same, stopping at a breakpoint (function | file:line | 0xADDR)"
+	@echo "  make BOARDemu_headless    - The same without UI: run SECS=$(SECS) simulated seconds, serial to stdout"
+	@echo "  make BOARDemu_serial      - Run it in real time with no UI: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
+	@echo "  make test_emu             - Every board headless for TEST_SECS=$(TEST_SECS) s: all six threads must run, no fault"
 	@echo "  make nodemcu              - Compile and upload code to NodeMCU ESP8266"
 	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule update --init --recursive)"
 	@echo "  make depend               - Generate dependencies using makedepend"
@@ -136,48 +138,77 @@ nano:
 bootloader_nano:
 	arduino-cli burn-bootloader -b arduino:avr:nano -P usbasp
 
-# ---- nanoemu: Arduino Nano emulator (submodule ./nanoemu) ----
-SKETCH      ?= simple
-NANO_BIN    = arduino/bin
-NANO_HEX    = $(NANO_BIN)/$(SKETCH).ino.hex
-NANO_ELF    = $(NANO_BIN)/$(SKETCH).ino.elf
-NANOEMU_DIR = nanoemu
-NANOEMU     = $(NANOEMU_DIR)/nanoemu
-SECS        ?= 5
-# BREAK=where: breakpoint(s) for nanoemu: function | file:line | 0xADDR, e.g. BREAK=simple.ino:56
-NANOEMU_ARGS = $(foreach b,$(BREAK),-b $(b))
-# NANOEMU_OPTS: other nanoemu options, e.g. NANOEMU_OPTS="--ram 8K" to test with more RAM (or --flash 64K)
-NANOEMU_ARGS += $(NANOEMU_OPTS)
+# ---- arduinoEmu: Nano, Mega, Zero and Due emulator (submodule ./arduinoEmu, A27) ----
+SKETCH     ?= simple
+BIN_DIR     = arduino/bin
+EMU_DIR     = arduinoEmu
+EMU         = $(EMU_DIR)/arduinoemu
+SECS       ?= 5
+TEST_SECS  ?= 1
+TEST_THREADS = 6
 
-# Compile the sketch with arduino-cli into arduino/bin (.hex, .bin, .elf, .eep, with_bootloader.*)
-nano_bin:
-	@mkdir -p $(NANO_BIN)
-	arduino-cli compile --fqbn arduino:avr:nano --output-dir $(NANO_BIN) arduino/$(SKETCH)
-	@# arduino-cli only emits a .bin with the bootloader; make the plain flash image with its avr-objcopy
-	@objcopy="$$(arduino-cli compile --fqbn arduino:avr:nano --show-properties arduino/$(SKETCH) 2>/dev/null \
-		| sed -n 's/^compiler.path=//p')avr-objcopy"; \
-	if "$$objcopy" --version >/dev/null 2>&1; then \
-		"$$objcopy" -I ihex -O binary $(NANO_HEX) $(NANO_BIN)/$(SKETCH).ino.bin; \
-	else echo "note: avr-objcopy not runnable, skipping $(SKETCH).ino.bin (the .hex works too)"; fi
-	@ls -1 $(NANO_BIN)
+# The boards and their arduino-cli FQBNs; a new board is one more name and one FQBN
+EMU_BOARDS  = nano mega zero due
+FQBN_nano   = arduino:avr:nano
+FQBN_mega   = arduino:avr:mega:cpu=atmega2560
+FQBN_zero   = arduino:samd:arduino_zero_native
+FQBN_due    = arduino:sam:arduino_due_x
+
+# BREAK=where: breakpoint(s): function | file:line | 0xADDR, e.g. BREAK=simple.ino:56
+EMU_ARGS  = $(foreach b,$(BREAK),-b $(b))
+# EMU_OPTS: other arduinoEmu options, e.g. EMU_OPTS="--ram 8K" to give the Nano more RAM (or --flash 64K)
+EMU_ARGS += $(EMU_OPTS)
 
 # Build the emulator from the submodule (already updated above); its own
 # Makefile decides what to rebuild (UPDATE=0: the submodules are done).
-$(NANOEMU):
-	$(MAKE) -C $(NANOEMU_DIR) UPDATE=0
+$(EMU):
+	$(MAKE) -C $(EMU_DIR) UPDATE=0
 
-# runs the .elf: same code as the .hex plus debug symbols (source view, function names, variables)
-nanoemu: nano_bin $(NANOEMU)
-	./$(NANOEMU) $(NANOEMU_ARGS) $(NANO_ELF)
+# $(1) = board. <board>_bin compiles into arduino/bin/<board>/ (every core names its output $(SKETCH).ino.*).
+# AVR: arduino-cli writes a .bin with the bootloader only, so the plain image is made from the .hex with its
+# avr-objcopy; the ARM cores write their own .bin.
+define emu_board
+$(1)_bin:
+	@mkdir -p $(BIN_DIR)/$(1)
+	arduino-cli compile --fqbn $(FQBN_$(1)) --output-dir $(BIN_DIR)/$(1) arduino/$(SKETCH)
+	@case "$(FQBN_$(1))" in arduino:avr:*) \
+		objcopy="$$$$(arduino-cli compile --fqbn $(FQBN_$(1)) --show-properties arduino/$(SKETCH) 2>/dev/null \
+			| sed -n 's/^compiler.path=//p')avr-objcopy"; \
+		if "$$$$objcopy" --version >/dev/null 2>&1; then \
+			"$$$$objcopy" -I ihex -O binary $(BIN_DIR)/$(1)/$(SKETCH).ino.hex $(BIN_DIR)/$(1)/$(SKETCH).ino.bin; \
+		else echo "note: avr-objcopy not runnable, skipping $(SKETCH).ino.bin (the .hex works too)"; fi;; \
+	esac
+	@ls -1 $(BIN_DIR)/$(1)
 
-nanoemu_headless: nano_bin $(NANOEMU)
-	./$(NANOEMU) $(NANOEMU_ARGS) -H $(SECS) $(NANO_ELF)
+# runs the .elf: the board comes from it, and its debug symbols give the source view and the variables
+$(1)emu: $(1)_bin $(EMU)
+	./$(EMU) $(EMU_ARGS) $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
+
+$(1)emu_headless: $(1)_bin $(EMU)
+	./$(EMU) $(EMU_ARGS) -H $(SECS) $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
 
 # no TUI, real time: serial output on stdout, typed lines go to the sketch; Ctrl-C stops
-nanoemu_serial: nano_bin $(NANOEMU)
-	./$(NANOEMU) $(NANOEMU_ARGS) --serial $(NANO_ELF)
+$(1)emu_serial: $(1)_bin $(EMU)
+	./$(EMU) $(EMU_ARGS) --serial $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
 
-.PHONY: nano_bin nanoemu nanoemu_headless nanoemu_serial $(NANOEMU)
+.PHONY: $(1)_bin $(1)emu $(1)emu_headless $(1)emu_serial
+endef
+$(foreach b,$(EMU_BOARDS),$(eval $(call emu_board,$(b))))
+
+# Every board headless: a board passes when the context started, all $(TEST_THREADS) threads printed a counter,
+# and the emulator reported no fault (A27)
+test_emu: $(addsuffix _bin,$(EMU_BOARDS)) $(EMU)
+	@fail=0; for b in $(EMU_BOARDS); do \
+		out=$(BIN_DIR)/$$b/emu_out.txt; stats=$(BIN_DIR)/$$b/emu_stats.txt; \
+		./$(EMU) -H $(TEST_SECS) $(BIN_DIR)/$$b/$(SKETCH).ino.elf > $$out 2> $$stats; \
+		threads=$$(grep -o 'address: 0x[0-9A-F]* with counter' $$out | sort -u | wc -l | tr -d ' '); \
+		lines=$$(grep -c 'with counter' $$out); \
+		if grep -q 'Starting thread context' $$out && [ $$threads -eq $(TEST_THREADS) ] && ! grep -qi 'fault' $$stats; then \
+			echo "PASS  $$b: $$threads threads, $$lines counter lines in $(TEST_SECS) s"; \
+		else echo "FAIL  $$b: $$threads threads, $$lines counter lines (see $$out, $$stats)"; fail=1; fi; \
+	done; exit $$fail
+
+.PHONY: $(EMU) test_emu
 
 # Target to compile and upload code to NodeMCU ESP8266
 nodemcu:

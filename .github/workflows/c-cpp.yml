@@ -35,15 +35,21 @@ jobs:
         fi
 
   nano:
-    name: Arduino Nano build
+    name: Arduino builds (Nano, Mega, Zero, Due)
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v5
     - uses: arduino/setup-arduino-cli@v2
-    - name: Install the AVR core
+    - name: Install the AVR, SAMD and SAM cores
       run: |
         arduino-cli core update-index
-        arduino-cli core install arduino:avr
+        arduino-cli core install arduino:avr arduino:samd arduino:sam
     - name: Compile arduino/simple for the Nano
       run: arduino-cli compile --fqbn arduino:avr:nano --warnings all arduino/simple
+    - name: Compile arduino/simple for the Mega 2560
+      run: arduino-cli compile --fqbn arduino:avr:mega:cpu=atmega2560 --warnings all arduino/simple
+    - name: Compile arduino/simple for the Zero
+      run: arduino-cli compile --fqbn arduino:samd:arduino_zero_native --warnings all arduino/simple
+    - name: Compile arduino/simple for the Due
+      run: arduino-cli compile --fqbn arduino:sam:arduino_due_x --warnings all arduino/simple

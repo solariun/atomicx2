@@ -17,9 +17,24 @@ extern void *__brkval;
   return free_memory;
 }
 
+#elif defined(__arm__)  // Zero, Due: the free space between the heap's end and the stack (A28)
+
+extern "C" void *sbrk(ptrdiff_t incr);   // newlib's, as <unistd.h> declares it
+
+size_t freeMemory() {
+  char top;
+  return (size_t)(&top - (char *)sbrk(0));
+}
+
 #endif
 
-constexpr int pin = 13; // Default LED pin on Arduino Nano
+#ifdef ARDUINO_ARCH_SAM
+// The Due core links without libstdc++: it has no std::nothrow nor the nothrow new[] that thread_item uses (A28)
+namespace std { const nothrow_t nothrow = nothrow_t(); }
+void *operator new[](size_t size, const std::nothrow_t &) noexcept { return malloc(size); }
+#endif
+
+constexpr int pin = 13; // the LED pin on the Nano, Mega, Zero and Due
 
 #ifdef __AVR__
 // A thread's slice is about 30 bytes on AVR (-fstack-usage); 8 threads and their stacks must fit the Nano's 2 KB

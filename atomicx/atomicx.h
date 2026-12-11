@@ -34,7 +34,9 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#ifndef ARDUINO   // POSIX only; on the Due its link() clashes with the core's syscalls.h (A28)
 #include <unistd.h>
+#endif
 #include <stdint.h>
 #include <stdlib.h>
 #include <setjmp.h>
