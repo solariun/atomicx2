@@ -7,9 +7,11 @@
     //                       make -C arduinoEmu vscode (then restart VS Code). Every board, no gdb needed.
     // "gdb: <board>"        the Microsoft C/C++ extension (cppdbg) with arm-none-eabi-gdb (Zero, Due: comes with the
     //                       Arduino SAMD/SAM cores, path below) or avr-gdb (Nano, Mega: brew tap osx-cross/avr,
-    //                       apt gdb-avr), connected to "make <board>gdbserver" (edb --gdb on localhost:3333).
-    // "lldb: <board>"       the CodeLLDB extension (vadimcn.vscode-lldb), connected to the same server. Zero and Due
-    //                       only: lldb has no AVR support.
+    //                       apt gdb-avr). cppdbg starts arduinoEmu/edb --gdb 3333 itself (debugServerPath), waits
+    //                       for "waiting for gdb on", connects, and stops edb when the session ends.
+    // "lldb: <board>"       the CodeLLDB extension (vadimcn.vscode-lldb), connected to "make <board>gdbserver" (edb
+    //                       --gdb on localhost:3333; CodeLLDB cannot start a server). Zero and Due only: lldb has no
+    //                       AVR support.
     // For readable locals, build with -Og once: make <board>_bin DEBUG_BUILD=1 (the default build is -Os).
     "version": "0.2.0",
     "configurations": [
@@ -77,7 +79,7 @@
             "preLaunchTask": "make due_bin"
         },
         {
-            "name": "gdb: Nano (avr-gdb + make nanogdbserver)",
+            "name": "gdb: Nano (avr-gdb + edb --gdb)",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/arduino/bin/nano/simple.ino.elf",
@@ -85,11 +87,15 @@
             "MIMode": "gdb",
             "miDebuggerPath": "avr-gdb",
             "miDebuggerServerAddress": "localhost:3333",
-            "preLaunchTask": "make nanogdbserver",
+            "debugServerPath": "${workspaceFolder}/arduinoEmu/edb",
+            "debugServerArgs": "--gdb 3333 \"${workspaceFolder}/arduino/bin/nano/simple.ino.elf\"",
+            "serverStarted": "waiting for gdb on",
+            "filterStderr": true,
+            "preLaunchTask": "make nano_bin",
             "stopAtConnect": true
         },
         {
-            "name": "gdb: Mega 2560 (avr-gdb + make megagdbserver)",
+            "name": "gdb: Mega 2560 (avr-gdb + edb --gdb)",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/arduino/bin/mega/simple.ino.elf",
@@ -97,11 +103,15 @@
             "MIMode": "gdb",
             "miDebuggerPath": "avr-gdb",
             "miDebuggerServerAddress": "localhost:3333",
-            "preLaunchTask": "make megagdbserver",
+            "debugServerPath": "${workspaceFolder}/arduinoEmu/edb",
+            "debugServerArgs": "--gdb 3333 \"${workspaceFolder}/arduino/bin/mega/simple.ino.elf\"",
+            "serverStarted": "waiting for gdb on",
+            "filterStderr": true,
+            "preLaunchTask": "make mega_bin",
             "stopAtConnect": true
         },
         {
-            "name": "gdb: Zero (arm-none-eabi-gdb + make zerogdbserver)",
+            "name": "gdb: Zero (arm-none-eabi-gdb + edb --gdb)",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/arduino/bin/zero/simple.ino.elf",
@@ -111,11 +121,15 @@
             "osx": { "miDebuggerPath": "${env:HOME}/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
             "linux": { "miDebuggerPath": "${env:HOME}/.arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
             "miDebuggerServerAddress": "localhost:3333",
-            "preLaunchTask": "make zerogdbserver",
+            "debugServerPath": "${workspaceFolder}/arduinoEmu/edb",
+            "debugServerArgs": "--gdb 3333 \"${workspaceFolder}/arduino/bin/zero/simple.ino.elf\"",
+            "serverStarted": "waiting for gdb on",
+            "filterStderr": true,
+            "preLaunchTask": "make zero_bin",
             "stopAtConnect": true
         },
         {
-            "name": "gdb: Due (arm-none-eabi-gdb + make duegdbserver)",
+            "name": "gdb: Due (arm-none-eabi-gdb + edb --gdb)",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/arduino/bin/due/simple.ino.elf",
@@ -125,7 +139,11 @@
             "osx": { "miDebuggerPath": "${env:HOME}/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
             "linux": { "miDebuggerPath": "${env:HOME}/.arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
             "miDebuggerServerAddress": "localhost:3333",
-            "preLaunchTask": "make duegdbserver",
+            "debugServerPath": "${workspaceFolder}/arduinoEmu/edb",
+            "debugServerArgs": "--gdb 3333 \"${workspaceFolder}/arduino/bin/due/simple.ino.elf\"",
+            "serverStarted": "waiting for gdb on",
+            "filterStderr": true,
+            "preLaunchTask": "make due_bin",
             "stopAtConnect": true
         },
         {

@@ -1,6 +1,8 @@
 {
-    // "make <board>_bin" compiles arduino/simple for a board; "make <board>gdbserver" also starts edb as a GDB server
-    // on localhost:3333 (it keeps running between debug sessions; Terminal > Terminate Task stops it).
+    // "make <board>_bin" compiles arduino/simple for a board and builds the emulator (edb). The "gdb: <board>"
+    // configurations start edb --gdb themselves (cppdbg's debugServerPath) and stop it with the session.
+    // "make <board>gdbserver" starts edb as a GDB server on localhost:3333 for the "lldb: <board>" configurations
+    // (CodeLLDB cannot start a server); it keeps running between sessions: Terminal > Terminate Task stops it.
     "version": "2.0.0",
     "tasks": [
         {
@@ -21,7 +23,7 @@
             "label": "make nano_bin",
             "type": "shell",
             "command": "make",
-            "args": ["nano_bin", "UPDATE=0"],
+            "args": ["nano_bin", "arduinoEmu/arduinoemu", "UPDATE=0"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": ["$gcc"]
         },
@@ -29,7 +31,7 @@
             "label": "make mega_bin",
             "type": "shell",
             "command": "make",
-            "args": ["mega_bin", "UPDATE=0"],
+            "args": ["mega_bin", "arduinoEmu/arduinoemu", "UPDATE=0"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": ["$gcc"]
         },
@@ -37,7 +39,7 @@
             "label": "make zero_bin",
             "type": "shell",
             "command": "make",
-            "args": ["zero_bin", "UPDATE=0"],
+            "args": ["zero_bin", "arduinoEmu/arduinoemu", "UPDATE=0"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": ["$gcc"]
         },
@@ -45,33 +47,9 @@
             "label": "make due_bin",
             "type": "shell",
             "command": "make",
-            "args": ["due_bin", "UPDATE=0"],
+            "args": ["due_bin", "arduinoEmu/arduinoemu", "UPDATE=0"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": ["$gcc"]
-        },
-        {
-            "label": "make nanogdbserver",
-            "type": "shell",
-            "command": "make",
-            "args": ["nanogdbserver", "UPDATE=0"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "isBackground": true,
-            "problemMatcher": {
-                "pattern": { "regexp": "^edb: (cannot .*)$", "message": 1 },
-                "background": { "activesBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
-            }
-        },
-        {
-            "label": "make megagdbserver",
-            "type": "shell",
-            "command": "make",
-            "args": ["megagdbserver", "UPDATE=0"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "isBackground": true,
-            "problemMatcher": {
-                "pattern": { "regexp": "^edb: (cannot .*)$", "message": 1 },
-                "background": { "activesBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
-            }
         },
         {
             "label": "make zerogdbserver",
@@ -82,7 +60,7 @@
             "isBackground": true,
             "problemMatcher": {
                 "pattern": { "regexp": "^edb: (cannot .*)$", "message": 1 },
-                "background": { "activesBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
+                "background": { "activeBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
             }
         },
         {
@@ -94,7 +72,7 @@
             "isBackground": true,
             "problemMatcher": {
                 "pattern": { "regexp": "^edb: (cannot .*)$", "message": 1 },
-                "background": { "activesBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
+                "background": { "activeBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
             }
         }
     ]

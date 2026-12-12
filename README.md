@@ -84,10 +84,15 @@ arm-none-eabi-gdb comes with the Arduino SAMD / SAM cores, and the configuration
 flowchart LR
   F5["F5 in VS Code"] --> B["make board_bin<br/>(arduino/bin/board/simple.ino.elf)"]
   B --> E["edb: VS Code runs edb --dap"]
-  B --> S["make boardgdbserver<br/>edb --gdb :3333"]
-  S --> G["gdb (cppdbg)"]
+  B --> G["gdb: cppdbg starts edb --gdb :3333<br/>and stops it with the session"]
+  B -.-> S["lldb: make boardgdbserver<br/>edb --gdb :3333 (stays running)"]
   S --> L["lldb (CodeLLDB)"]
 ```
+
+The `gdb:` configurations start edb themselves, so a background task never decides whether the session starts
+(VS Code would ask "Errors exist after running preLaunchTask" whenever any file has an IntelliSense error).
+CodeLLDB cannot start a server, so the `lldb:` configurations still use `make <board>gdbserver`, which keeps
+running between sessions: Terminal > Terminate Task stops it.
 
 A breakpoint in a thread's `run()` stops in that thread, and the call stack shows `MyThreadItem::run ←
 ax::thread_context::start`; its members (`_counter`) can be read and changed by name.
