@@ -49,6 +49,49 @@ flowchart LR
 
 The Zero and Due cores are `arduino-cli core install arduino:samd arduino:sam`.
 
+### Debug the sketch: edb, gdb, lldb, VS Code
+
+arduinoEmu comes with **edb**, a debugger with gdb's commands, which also serves the GDB remote protocol. So the
+sketch can be debugged on any emulated board, from the terminal or from VS Code, with no board and no probe
+([edb's guide](https://github.com/solariun/arduinoEmu#debug-with-edb-vs-code-or-gdb)).
+
+```bash
+make zeroedb BREAK=simple.ino:71    # edb in this terminal: run, bt, next, p _counter, help ...
+make duegdbserver                   # a GDB server on 127.0.0.1:3333 (GDB_PORT=...) for gdb, lldb or an IDE
+make nano_bin DEBUG_BUILD=1         # -Og: locals readable (the default build is -Os)
+```
+
+```bash
+# with a server running (make <board>gdbserver), in another terminal:
+~/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb \
+    arduino/bin/zero/simple.ino.elf -ex "target remote :3333"          # Zero, Due (avr-gdb for Nano, Mega)
+lldb arduino/bin/zero/simple.ino.elf -o "gdb-remote 3333"               # Zero, Due
+```
+
+**In VS Code:** open this folder, Run and Debug (Cmd/Ctrl+Shift+D), pick a configuration from
+`.vscode/launch.json`, F5. Each one compiles the sketch first.
+
+| Configuration | Extension | Nano | Mega | Zero | Due |
+|---|---|---|---|---|---|
+| `edb: <board>` | arduinoEmu's: `make -C arduinoEmu vscode`, then restart VS Code | ✓ | ✓ | ✓ | ✓ |
+| `gdb: <board>` | Microsoft C/C++ (`ms-vscode.cpptools`) | avr-gdb | avr-gdb | arm-none-eabi-gdb | arm-none-eabi-gdb |
+| `lldb: <board>` | CodeLLDB (`vadimcn.vscode-lldb`) | – | – | ✓ | ✓ |
+
+arm-none-eabi-gdb comes with the Arduino SAMD / SAM cores, and the configurations point at it. avr-gdb does not:
+`brew tap osx-cross/avr && brew install avr-gdb`, or `apt install gdb-avr`. lldb has no AVR support.
+
+```mermaid
+flowchart LR
+  F5["F5 in VS Code"] --> B["make board_bin<br/>(arduino/bin/board/simple.ino.elf)"]
+  B --> E["edb: VS Code runs edb --dap"]
+  B --> S["make boardgdbserver<br/>edb --gdb :3333"]
+  S --> G["gdb (cppdbg)"]
+  S --> L["lldb (CodeLLDB)"]
+```
+
+A breakpoint in a thread's `run()` stops in that thread, and the call stack shows `MyThreadItem::run ←
+ax::thread_context::start`; its members (`_counter`) can be read and changed by name.
+
 The emulator runs the `.elf`, so it shows the source line being executed, the current function and the values of the globals used on that line.
 
 On Apple Silicon without Rosetta, install the native compiler from [arduino-avr-arm64](https://github.com/solariun/arduino-avr-arm64) so arduino-cli can build.

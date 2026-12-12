@@ -88,11 +88,14 @@ help:
 	@echo "  make nano                 - Compile and upload code to Arduino Nano using serial use SOURCE=/dev/ttyUSB#"
 	@echo "  make bootloader_nano      - Burn bootloader to Arduino Nano"
 	@echo "  Emulator targets (arduinoEmu), one set per board:"
-	@$(foreach b,$(EMU_BOARDS),printf "    %-5s %-40s make %-9s make %-9s make %-18s make %s\n" "$(b)" "$(NAME_$(b))" "$(b)_bin" "$(b)emu" "$(b)emu_headless" "$(b)emu_serial";)
+	@$(foreach b,$(EMU_BOARDS),printf "    %-5s %-40s make %-9s make %-9s make %-18s make %-16s make %-9s make %s\n" "$(b)" "$(NAME_$(b))" "$(b)_bin" "$(b)emu" "$(b)emu_headless" "$(b)emu_serial" "$(b)edb" "$(b)gdbserver";)
 	@echo "  make <board>_bin           - Compile arduino/$(SKETCH) into arduino/bin/<board> (.elf .hex .bin)"
 	@echo "  make <board>emu            - Compile and run it in the emulator's TUI; BREAK=simple.ino:56 stops there (function | file:line | 0xADDR)"
 	@echo "  make <board>emu_headless   - No UI: SECS=$(SECS) simulated seconds, serial to stdout"
 	@echo "  make <board>emu_serial     - No UI, real time: serial on stdout, typing goes to the sketch (Ctrl-C stops)"
+	@echo "  make <board>edb            - Debug it with edb (gdb's commands) in this terminal; BREAK= works here too"
+	@echo "  make <board>gdbserver      - A GDB server on 127.0.0.1:GDB_PORT ($(GDB_PORT)) for gdb, lldb, VS Code (.vscode/launch.json)"
+	@echo "  make <board>... DEBUG_BUILD=1 - Compile with -Og (--optimize-for-debug): variables readable in a debugger"
 	@echo "  make test_emu             - Every board headless for TEST_SECS=$(TEST_SECS) s: all six threads must run, no fault"
 	@echo "  make nodemcu              - Compile and upload code to NodeMCU ESP8266"
 	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule update --init --recursive)"
@@ -143,6 +146,10 @@ SKETCH     ?= simple
 BIN_DIR     = arduino/bin
 EMU_DIR     = arduinoEmu
 EMU         = $(EMU_DIR)/arduinoemu
+EDB         = $(EMU_DIR)/edb
+GDB_PORT   ?= 3333
+# DEBUG_BUILD=1: compile with -Og (arduino-cli --optimize-for-debug), so locals are not <optimized out> in a debugger
+ARDUINO_OPTS = $(if $(filter 1,$(DEBUG_BUILD)),--optimize-for-debug)
 SECS       ?= 5
 TEST_SECS  ?= 1
 TEST_THREADS = 6
@@ -163,8 +170,10 @@ NAME_due    = Arduino Due (ATSAM3X8E, Cortex-M3)
 EMU_ARGS  = $(foreach b,$(BREAK),-b $(b))
 # EMU_OPTS: other arduinoEmu options, e.g. EMU_OPTS="--ram 8K" to give the Nano more RAM (or --flash 64K)
 EMU_ARGS += $(EMU_OPTS)
+# the same breakpoints for edb, as commands run at start
+EDB_ARGS  = $(foreach b,$(BREAK),-ex "break $(b)")
 
-# Build the emulator from the submodule (already updated above); its own
+# Build the emulator and edb from the submodule (already updated above); its own
 # Makefile decides what to rebuild (UPDATE=0: the submodules are done).
 $(EMU):
 	$(MAKE) -C $(EMU_DIR) UPDATE=0
@@ -175,7 +184,7 @@ $(EMU):
 define emu_board
 $(1)_bin:
 	@mkdir -p $(BIN_DIR)/$(1)
-	arduino-cli compile --fqbn $(FQBN_$(1)) --output-dir $(BIN_DIR)/$(1) arduino/$(SKETCH)
+	arduino-cli compile --fqbn $(FQBN_$(1)) $(ARDUINO_OPTS) --output-dir $(BIN_DIR)/$(1) arduino/$(SKETCH)
 	@case "$(FQBN_$(1))" in arduino:avr:*) \
 		objcopy="$$$$(arduino-cli compile --fqbn $(FQBN_$(1)) --show-properties arduino/$(SKETCH) 2>/dev/null \
 			| sed -n 's/^compiler.path=//p')avr-objcopy"; \
@@ -196,7 +205,15 @@ $(1)emu_headless: $(1)_bin $(EMU)
 $(1)emu_serial: $(1)_bin $(EMU)
 	./$(EMU) $(EMU_ARGS) --serial $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
 
-.PHONY: $(1)_bin $(1)emu $(1)emu_headless $(1)emu_serial
+# edb: the emulator's gdb-like debugger in this terminal (help lists the commands); BREAK= sets breakpoints
+$(1)edb: $(1)_bin $(EMU)
+	./$(EDB) $(EDB_ARGS) $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
+
+# a GDB server on 127.0.0.1:$(GDB_PORT) for gdb, lldb, VS Code (.vscode/launch.json) and other IDEs
+$(1)gdbserver: $(1)_bin $(EMU)
+	./$(EDB) --gdb $(GDB_PORT) $(BIN_DIR)/$(1)/$(SKETCH).ino.elf
+
+.PHONY: $(1)_bin $(1)emu $(1)emu_headless $(1)emu_serial $(1)edb $(1)gdbserver
 endef
 $(foreach b,$(EMU_BOARDS),$(eval $(call emu_board,$(b))))
 

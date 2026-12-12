@@ -1,0 +1,148 @@
+{
+    // Run and Debug (Cmd/Ctrl+Shift+D), pick one, F5. The emulated boards run arduino/simple on arduinoEmu
+    // (the submodule); each configuration compiles it first (make <board>_bin). README: "Debug on the emulator".
+    //
+    // "Debug atomicx demo"  the PC demo, natively, with lldb (Microsoft C/C++ extension).
+    // "edb: <board>"        arduinoEmu's own debugger: needs its VS Code extension, installed once with
+    //                       make -C arduinoEmu vscode (then restart VS Code). Every board, no gdb needed.
+    // "gdb: <board>"        the Microsoft C/C++ extension (cppdbg) with arm-none-eabi-gdb (Zero, Due: comes with the
+    //                       Arduino SAMD/SAM cores, path below) or avr-gdb (Nano, Mega: brew tap osx-cross/avr,
+    //                       apt gdb-avr), connected to "make <board>gdbserver" (edb --gdb on localhost:3333).
+    // "lldb: <board>"       the CodeLLDB extension (vadimcn.vscode-lldb), connected to the same server. Zero and Due
+    //                       only: lldb has no AVR support.
+    // For readable locals, build with -Og once: make <board>_bin DEBUG_BUILD=1 (the default build is -Os).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug atomicx demo (make build SYMBOLS=1)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/demo_atomix.bin",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "environment": [],
+            "externalConsole": false,
+            "internalConsoleOptions": "openOnSessionStart",
+            "MIMode": "lldb",
+            "preLaunchTask": "make build SYMBOLS=1"
+        },
+        {
+            "name": "Debug atomicx demo in Terminal.app (make build SYMBOLS=1)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/demo_atomix.bin",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "environment": [],
+            "externalConsole": true,
+            "MIMode": "lldb",
+            "preLaunchTask": "make build SYMBOLS=1"
+        },
+        {
+            "name": "edb: Nano (arduino/simple)",
+            "type": "edb",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/nano/simple.ino.elf",
+            "board": "nano",
+            "runToEntryPoint": "setup",
+            "preLaunchTask": "make nano_bin"
+        },
+        {
+            "name": "edb: Mega 2560 (arduino/simple)",
+            "type": "edb",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/mega/simple.ino.elf",
+            "board": "mega",
+            "runToEntryPoint": "setup",
+            "preLaunchTask": "make mega_bin"
+        },
+        {
+            "name": "edb: Zero (arduino/simple)",
+            "type": "edb",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/zero/simple.ino.elf",
+            "board": "zero",
+            "runToEntryPoint": "setup",
+            "preLaunchTask": "make zero_bin"
+        },
+        {
+            "name": "edb: Due (arduino/simple)",
+            "type": "edb",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/due/simple.ino.elf",
+            "board": "due",
+            "runToEntryPoint": "setup",
+            "preLaunchTask": "make due_bin"
+        },
+        {
+            "name": "gdb: Nano (avr-gdb + make nanogdbserver)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/nano/simple.ino.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "avr-gdb",
+            "miDebuggerServerAddress": "localhost:3333",
+            "preLaunchTask": "make nanogdbserver",
+            "stopAtConnect": true
+        },
+        {
+            "name": "gdb: Mega 2560 (avr-gdb + make megagdbserver)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/mega/simple.ino.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "avr-gdb",
+            "miDebuggerServerAddress": "localhost:3333",
+            "preLaunchTask": "make megagdbserver",
+            "stopAtConnect": true
+        },
+        {
+            "name": "gdb: Zero (arm-none-eabi-gdb + make zerogdbserver)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/zero/simple.ino.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "arm-none-eabi-gdb",
+            "osx": { "miDebuggerPath": "${env:HOME}/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
+            "linux": { "miDebuggerPath": "${env:HOME}/.arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
+            "miDebuggerServerAddress": "localhost:3333",
+            "preLaunchTask": "make zerogdbserver",
+            "stopAtConnect": true
+        },
+        {
+            "name": "gdb: Due (arm-none-eabi-gdb + make duegdbserver)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/due/simple.ino.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "arm-none-eabi-gdb",
+            "osx": { "miDebuggerPath": "${env:HOME}/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
+            "linux": { "miDebuggerPath": "${env:HOME}/.arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb" },
+            "miDebuggerServerAddress": "localhost:3333",
+            "preLaunchTask": "make duegdbserver",
+            "stopAtConnect": true
+        },
+        {
+            "name": "lldb: Zero (lldb + make zerogdbserver)",
+            "type": "lldb",
+            "request": "custom",
+            "targetCreateCommands": ["target create ${workspaceFolder}/arduino/bin/zero/simple.ino.elf"],
+            "processCreateCommands": ["gdb-remote localhost:3333"],
+            "preLaunchTask": "make zerogdbserver"
+        },
+        {
+            "name": "lldb: Due (lldb + make duegdbserver)",
+            "type": "lldb",
+            "request": "custom",
+            "targetCreateCommands": ["target create ${workspaceFolder}/arduino/bin/due/simple.ino.elf"],
+            "processCreateCommands": ["gdb-remote localhost:3333"],
+            "preLaunchTask": "make duegdbserver"
+        }
+    ]
+}
