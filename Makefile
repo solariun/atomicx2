@@ -32,6 +32,11 @@ SUBMODULES_UPDATED := $(shell git submodule sync --recursive >/dev/null 2>&1; gi
 endif
 endif
 
+# The arduinoEmu submodule's tools; defined before `build`, whose prerequisites use them (A30)
+EMU_DIR     = arduinoEmu
+EMU         = $(EMU_DIR)/arduinoemu
+EDB         = $(EMU_DIR)/edb
+
 # define the C compiler to use
 CC = g++
 
@@ -71,13 +76,14 @@ MAIN = bin/demo_atomix.bin
 
 .PHONY: depend clean help
 
-# Default target to build the executable
-build: clean $(MAIN)
+# Default target: the demo, and the submodule's emulator and edb (A30) for the emulator
+# targets and the VS Code configurations
+build: clean $(MAIN) $(EMU)
 
 # Help message
 help:
 	@echo "Makefile Usage:"
-	@echo "  make build                - Build the executable file 'bin/demo_atomix.bin'"
+	@echo "  make build                - Build the executable file 'bin/demo_atomix.bin', and arduinoEmu's arduinoemu and edb"
 	@echo "  make build SYMBOLS=1      - The same, with debug symbols (-g)"
 	@echo "  make build TRACE=1        - The same, with TRACE() output; TRACE=1 also works with run and debug"
 	@echo "  make clean                - Remove all .o and executable files"
@@ -96,9 +102,10 @@ help:
 	@echo "  make <board>edb            - Debug it with edb (gdb's commands) in this terminal; BREAK= works here too"
 	@echo "  make <board>gdbserver      - A GDB server on 127.0.0.1:GDB_PORT ($(GDB_PORT)) for gdb, lldb, VS Code (.vscode/launch.json)"
 	@echo "  make <board>... DEBUG_BUILD=1 - Compile with -Og (--optimize-for-debug): variables readable in a debugger"
+	@echo "  make vscode               - Install the VS Code extension for edb (debug type 'edb'); once per machine, then restart VS Code"
 	@echo "  make test_emu             - Every board headless for TEST_SECS=$(TEST_SECS) s: all six threads must run, no fault"
 	@echo "  make nodemcu              - Compile and upload code to NodeMCU ESP8266"
-	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule update --init --recursive)"
+	@echo "  make ... UPDATE=0         - Any target without first updating the submodules (git submodule sync, then update --init --recursive)"
 	@echo "  make depend               - Generate dependencies using makedepend"
 	@echo "  make document             - Generate documentation using Doxygen"
 
@@ -144,9 +151,6 @@ bootloader_nano:
 # ---- arduinoEmu: Nano, Mega, Zero and Due emulator (submodule ./arduinoEmu, A27) ----
 SKETCH     ?= simple
 BIN_DIR     = arduino/bin
-EMU_DIR     = arduinoEmu
-EMU         = $(EMU_DIR)/arduinoemu
-EDB         = $(EMU_DIR)/edb
 GDB_PORT   ?= 3333
 # DEBUG_BUILD=1: compile with -Og (arduino-cli --optimize-for-debug), so locals are not <optimized out> in a debugger
 ARDUINO_OPTS = $(if $(filter 1,$(DEBUG_BUILD)),--optimize-for-debug)
@@ -177,6 +181,11 @@ EDB_ARGS  = $(foreach b,$(BREAK),-ex "break $(b)")
 # Makefile decides what to rebuild (UPDATE=0: the submodules are done).
 $(EMU):
 	$(MAKE) -C $(EMU_DIR) UPDATE=0
+
+# VS Code: install the extension that registers the "edb" debug type, pointing at this clone's edb.
+# Once per machine (and again if this clone moves), then restart VS Code.
+vscode:
+	$(MAKE) -C $(EMU_DIR) UPDATE=0 vscode
 
 # $(1) = board. <board>_bin compiles into arduino/bin/<board>/ (every core names its output $(SKETCH).ino.*).
 # AVR: arduino-cli writes a .bin with the bootloader only, so the plain image is made from the .hex with its
@@ -230,7 +239,7 @@ test_emu: $(addsuffix _bin,$(EMU_BOARDS)) $(EMU)
 		else echo "FAIL  $$b: $$threads threads, $$lines counter lines (see $$out, $$stats)"; fail=1; fi; \
 	done; exit $$fail
 
-.PHONY: $(EMU) test_emu
+.PHONY: $(EMU) test_emu vscode
 
 # Target to compile and upload code to NodeMCU ESP8266
 nodemcu:

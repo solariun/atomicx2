@@ -25,7 +25,15 @@ arduino-cli compile --upload  --fqbn arduino:avr:nano --programmer usbasp simple
 
 ## Run on the emulator: Nano, Mega, Zero, Due
 
-[arduinoEmu](https://github.com/solariun/arduinoEmu) is linked as a git submodule in `arduinoEmu/`. Every `make` updates it, and the Graphicx submodule inside it, to the commits this repository records (`git submodule update --init --recursive`); `make UPDATE=0` leaves them as they are.
+[arduinoEmu](https://github.com/solariun/arduinoEmu) is linked as a git submodule in `arduinoEmu/`. Every `make` updates it, and the Graphicx submodule inside it, to the commits this repository records (`git submodule update --init --recursive`); `make UPDATE=0` leaves them as they are. `make` (the default target) also builds the emulator and its debugger `edb`, so a fresh clone needs only:
+
+```bash
+git clone https://github.com/solariun/atomicx2.git && cd atomicx2
+make           # sync + init + update the submodules, build the demo, arduinoemu and edb
+make vscode    # once per machine: the VS Code extension for edb (debug type 'edb'), then restart VS Code
+```
+
+VS Code saying *"Configured debug type 'edb' is not supported"* means `make vscode` has not been run on that machine.
 
 Every target exists for each board: `nano`, `mega`, `zero` (Arduino Zero, Cortex-M0+) and `due` (Arduino Due, Cortex-M3); `make help` names them all, board by board.
 
