@@ -23,9 +23,16 @@ for nano:
 arduino-cli compile --upload  --fqbn arduino:avr:nano --programmer usbasp simple
 
 
-## Run on the emulator: Nano, Mega, Zero, Due
+## Run on the emulator: Nano, Mega, Zero, Due, Blue Pill
 
 [arduinoEmu](https://github.com/solariun/arduinoEmu) is linked as a git submodule in `arduinoEmu/`. Every `make` updates it, and the Graphicx submodule inside it, to the commits this repository records (`git submodule update --init --recursive`); `make UPDATE=0` leaves them as they are. `make` (the default target) also builds the emulator and its debugger `edb`, so a fresh clone needs only:
+
+```bash
+git clone https://github.com/solariun/atomicx2.git && cd atomicx2
+./config.sh    # everything, once per machine (safe to run again): see below
+```
+
+or by hand, when arduino-cli and the cores are already there:
 
 ```bash
 git clone https://github.com/solariun/atomicx2.git && cd atomicx2
@@ -33,14 +40,27 @@ make           # sync + init + update the submodules, build the demo, arduinoemu
 make vscode    # once per machine: the VS Code extension for edb (debug type 'edb'), then restart VS Code
 ```
 
+`./config.sh` installs and builds everything, on macOS or Debian/Ubuntu:
+
+| Step | What |
+|---|---|
+| host tools | git, make, a C++11 compiler (macOS: the Xcode command line tools; Linux: `build-essential` through apt) |
+| arduino-cli | Homebrew on macOS, else the official installer into `~/.local/bin` |
+| board cores, pinned | `arduino:avr@1.8.7` (Nano, Mega), `arduino:samd@1.8.14` (Zero), `arduino:sam@1.6.12` (Due), `STMicroelectronics:stm32@3.1.0` (Blue Pill); `--esp8266` adds the ESP8266 core for `make nodemcu` |
+| build | `make`: submodules (sync, init, update), the demo, `arduinoemu`, `edb` (`--no-build` skips) |
+| VS Code | `make vscode`, the edb extension (`--no-vscode` skips) |
+
+What is installed at the pinned version is skipped. Board Manager URLs are passed on the command only, so the arduino-cli configuration is left alone. A core version can be overridden: `CORE_STM32=STMicroelectronics:stm32@3.1.0 ./config.sh`. Download sizes on macOS arm64 (2026-12-14): the STM32 core and its tools 363 MB (gcc 278 MB of it).
+
 VS Code saying *"Configured debug type 'edb' is not supported"* means `make vscode` has not been run on that machine.
 
-Every target exists for each board: `nano`, `mega`, `zero` (Arduino Zero, Cortex-M0+) and `due` (Arduino Due, Cortex-M3); `make help` names them all, board by board.
+Every target exists for each board: `nano`, `mega`, `zero` (Arduino Zero, Cortex-M0+), `due` (Arduino Due, Cortex-M3) and `bluepill` (Blue Pill, STM32F103C8, Cortex-M3); `make help` names them all, board by board.
 
 ```bash
 make zero_bin                 # compile arduino/simple for the Zero into arduino/bin/zero (.elf .hex .bin)
 make zeroemu                  # compile and run it in the emulator's TUI
 make dueemu_headless SECS=3   # no UI: 3 simulated seconds on the Due, serial output to stdout
+make bluepillemu              # the Blue Pill (STM32duino core): PC13 LED, Serial on PA9/PA10
 make nanoemu_serial           # no UI, real time: serial on stdout, what you type goes to the sketch; Ctrl-C stops
 make megaemu SKETCH=other     # use arduino/other instead of arduino/simple
 make nanoemu BREAK=simple.ino:56   # stop at a line (or a function, or 0xADDR)
@@ -55,7 +75,7 @@ flowchart LR
   E --> T["make test_emu: start, 6 threads, no fault"]
 ```
 
-The Zero and Due cores are `arduino-cli core install arduino:samd arduino:sam`.
+`./config.sh` installs every core. The Blue Pill's FQBN carries `dbg=enable_sym`: STM32duino adds `-g` only from that menu, and without it the debuggers have no source lines or variables (A32).
 
 ### Debug the sketch: edb, gdb, lldb, VS Code
 
@@ -72,20 +92,21 @@ make nano_bin DEBUG_BUILD=1         # -Og: locals readable (the default build is
 ```bash
 # with a server running (make <board>gdbserver), in another terminal:
 ~/Library/Arduino15/packages/arduino/tools/arm-none-eabi-gcc/7-2017q4/bin/arm-none-eabi-gdb \
-    arduino/bin/zero/simple.ino.elf -ex "target remote :3333"          # Zero, Due (avr-gdb for Nano, Mega)
-lldb arduino/bin/zero/simple.ino.elf -o "gdb-remote 3333"               # Zero, Due
+    arduino/bin/zero/simple.ino.elf -ex "target remote :3333"          # Zero, Due, Blue Pill (avr-gdb for Nano, Mega)
+lldb arduino/bin/zero/simple.ino.elf -o "gdb-remote 3333"               # Zero, Due, Blue Pill
 ```
 
 **In VS Code:** open this folder, Run and Debug (Cmd/Ctrl+Shift+D), pick a configuration from
 `.vscode/launch.json`, F5. Each one compiles the sketch first.
 
-| Configuration | Extension | Nano | Mega | Zero | Due |
-|---|---|---|---|---|---|
-| `edb: <board>` | arduinoEmu's: `make -C arduinoEmu vscode`, then restart VS Code | ✓ | ✓ | ✓ | ✓ |
-| `gdb: <board>` | Microsoft C/C++ (`ms-vscode.cpptools`) | avr-gdb | avr-gdb | arm-none-eabi-gdb | arm-none-eabi-gdb |
-| `lldb: <board>` | CodeLLDB (`vadimcn.vscode-lldb`) | – | – | ✓ | ✓ |
+| Configuration | Extension | Nano | Mega | Zero | Due | Blue Pill |
+|---|---|---|---|---|---|---|
+| `edb: <board>` | arduinoEmu's: `make -C arduinoEmu vscode`, then restart VS Code | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `gdb: <board>` | Microsoft C/C++ (`ms-vscode.cpptools`) | avr-gdb | avr-gdb | arm-none-eabi-gdb | arm-none-eabi-gdb | arm-none-eabi-gdb |
+| `lldb: <board>` | CodeLLDB (`vadimcn.vscode-lldb`) | – | – | ✓ | ✓ | ✓ |
 
-arm-none-eabi-gdb comes with the Arduino SAMD / SAM cores, and the configurations point at it. avr-gdb does not:
+arm-none-eabi-gdb comes with the Arduino SAMD / SAM cores and with the STM32 core (gdb 15), and the configurations
+point at them. avr-gdb does not:
 `brew tap osx-cross/avr && brew install avr-gdb`, or `apt install gdb-avr`. lldb has no AVR support.
 
 ```mermaid

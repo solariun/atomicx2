@@ -52,6 +52,14 @@
             "problemMatcher": ["$gcc"]
         },
         {
+            "label": "make bluepill_bin",
+            "type": "shell",
+            "command": "make",
+            "args": ["bluepill_bin", "arduinoEmu/arduinoemu", "UPDATE=0"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"]
+        },
+        {
             "label": "make zerogdbserver",
             "type": "shell",
             "command": "make",
@@ -68,6 +76,18 @@
             "type": "shell",
             "command": "make",
             "args": ["duegdbserver", "UPDATE=0"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": { "regexp": "^edb: (cannot .*)$", "message": 1 },
+                "background": { "activeBegins": true, "beginsPattern": "^", "endsPattern": "waiting for gdb on" }
+            }
+        },
+        {
+            "label": "make bluepillgdbserver",
+            "type": "shell",
+            "command": "make",
+            "args": ["bluepillgdbserver", "UPDATE=0"],
             "options": { "cwd": "${workspaceFolder}" },
             "isBackground": true,
             "problemMatcher": {

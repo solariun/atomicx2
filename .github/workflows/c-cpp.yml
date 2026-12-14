@@ -35,16 +35,19 @@ jobs:
         fi
 
   nano:
-    name: Arduino builds (Nano, Mega, Zero, Due)
+    name: Arduino builds (Nano, Mega, Zero, Due, Blue Pill)
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v5
     - uses: arduino/setup-arduino-cli@v2
-    - name: Install the AVR, SAMD and SAM cores
+    - name: Install the AVR, SAMD, SAM and STM32 cores
+      env:
+        STM32_INDEX: https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
       run: |
-        arduino-cli core update-index
+        arduino-cli core update-index --additional-urls "$STM32_INDEX"
         arduino-cli core install arduino:avr arduino:samd arduino:sam
+        arduino-cli core install STMicroelectronics:stm32@3.1.0 --additional-urls "$STM32_INDEX"
     - name: Compile arduino/simple for the Nano
       run: arduino-cli compile --fqbn arduino:avr:nano --warnings all arduino/simple
     - name: Compile arduino/simple for the Mega 2560
@@ -53,3 +56,5 @@ jobs:
       run: arduino-cli compile --fqbn arduino:samd:arduino_zero_native --warnings all arduino/simple
     - name: Compile arduino/simple for the Due
       run: arduino-cli compile --fqbn arduino:sam:arduino_due_x --warnings all arduino/simple
+    - name: Compile arduino/simple for the Blue Pill (STM32F103C8)
+      run: arduino-cli compile --fqbn STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8 --warnings all arduino/simple

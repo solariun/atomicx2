@@ -6,11 +6,11 @@
     // "edb: <board>"        arduinoEmu's own debugger: needs its VS Code extension, installed once with
     //                       make -C arduinoEmu vscode (then restart VS Code). Every board, no gdb needed.
     // "gdb: <board>"        the Microsoft C/C++ extension (cppdbg) with arm-none-eabi-gdb (Zero, Due: comes with the
-    //                       Arduino SAMD/SAM cores, path below) or avr-gdb (Nano, Mega: brew tap osx-cross/avr,
+    //                       Arduino SAMD/SAM cores; Blue Pill: with the STM32 core; paths below) or avr-gdb (Nano, Mega: brew tap osx-cross/avr,
     //                       apt gdb-avr). cppdbg starts arduinoEmu/edb --gdb 3333 itself (debugServerPath), waits
     //                       for "waiting for gdb on", connects, and stops edb when the session ends.
     // "lldb: <board>"       the CodeLLDB extension (vadimcn.vscode-lldb), connected to "make <board>gdbserver" (edb
-    //                       --gdb on localhost:3333; CodeLLDB cannot start a server). Zero and Due only: lldb has no
+    //                       --gdb on localhost:3333; CodeLLDB cannot start a server). Zero, Due, Blue Pill only: lldb has no
     //                       AVR support.
     // For readable locals, build with -Og once: make <board>_bin DEBUG_BUILD=1 (the default build is -Os).
     "version": "0.2.0",
@@ -77,6 +77,15 @@
             "board": "due",
             "runToEntryPoint": "setup",
             "preLaunchTask": "make due_bin"
+        },
+        {
+            "name": "edb: Blue Pill (arduino/simple)",
+            "type": "edb",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/bluepill/simple.ino.elf",
+            "board": "bluepill",
+            "runToEntryPoint": "setup",
+            "preLaunchTask": "make bluepill_bin"
         },
         {
             "name": "gdb: Nano (avr-gdb + edb --gdb)",
@@ -147,6 +156,24 @@
             "stopAtConnect": true
         },
         {
+            "name": "gdb: Blue Pill (arm-none-eabi-gdb + edb --gdb)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/arduino/bin/bluepill/simple.ino.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "arm-none-eabi-gdb",
+            "osx": { "miDebuggerPath": "${env:HOME}/Library/Arduino15/packages/STMicroelectronics/tools/xpack-arm-none-eabi-gcc/14.2.1-1.1/bin/arm-none-eabi-gdb" },
+            "linux": { "miDebuggerPath": "${env:HOME}/.arduino15/packages/STMicroelectronics/tools/xpack-arm-none-eabi-gcc/14.2.1-1.1/bin/arm-none-eabi-gdb" },
+            "miDebuggerServerAddress": "localhost:3333",
+            "debugServerPath": "${workspaceFolder}/arduinoEmu/edb",
+            "debugServerArgs": "--gdb 3333 \"${workspaceFolder}/arduino/bin/bluepill/simple.ino.elf\"",
+            "serverStarted": "waiting for gdb on",
+            "filterStderr": true,
+            "preLaunchTask": "make bluepill_bin",
+            "stopAtConnect": true
+        },
+        {
             "name": "lldb: Zero (lldb + make zerogdbserver)",
             "type": "lldb",
             "request": "custom",
@@ -161,6 +188,14 @@
             "targetCreateCommands": ["target create ${workspaceFolder}/arduino/bin/due/simple.ino.elf"],
             "processCreateCommands": ["gdb-remote localhost:3333"],
             "preLaunchTask": "make duegdbserver"
+        },
+        {
+            "name": "lldb: Blue Pill (lldb + make bluepillgdbserver)",
+            "type": "lldb",
+            "request": "custom",
+            "targetCreateCommands": ["target create ${workspaceFolder}/arduino/bin/bluepill/simple.ino.elf"],
+            "processCreateCommands": ["gdb-remote localhost:3333"],
+            "preLaunchTask": "make bluepillgdbserver"
         }
     ]
 }

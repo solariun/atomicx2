@@ -89,12 +89,12 @@ help:
 	@echo "  make clean                - Remove all .o and executable files"
 	@echo "  make debug                - Build and debug the executable file 'bin/demo_atomix.bin' using lldb"
 	@echo "  make run                  - Build and run the executable file 'bin/demo_atomix.bin'"
-	@echo "  make install_arduino_cli  - Install Arduino CLI and necessary cores"
+	@echo "  make install_arduino_cli  - Run ./config.sh: host tools, arduino-cli, the pinned cores (AVR, SAMD, SAM, STM32), build, VS Code extension"
 	@echo "  make nano_flash           - Compile and upload code to Arduino Nano"
 	@echo "  make nano                 - Compile and upload code to Arduino Nano using serial use SOURCE=/dev/ttyUSB#"
 	@echo "  make bootloader_nano      - Burn bootloader to Arduino Nano"
 	@echo "  Emulator targets (arduinoEmu), one set per board:"
-	@$(foreach b,$(EMU_BOARDS),printf "    %-5s %-40s make %-9s make %-9s make %-18s make %-16s make %-9s make %s\n" "$(b)" "$(NAME_$(b))" "$(b)_bin" "$(b)emu" "$(b)emu_headless" "$(b)emu_serial" "$(b)edb" "$(b)gdbserver";)
+	@$(foreach b,$(EMU_BOARDS),printf "    %-8s %-39s make %-12s make %-11s make %-20s make %-18s make %-11s make %s\n" "$(b)" "$(NAME_$(b))" "$(b)_bin" "$(b)emu" "$(b)emu_headless" "$(b)emu_serial" "$(b)edb" "$(b)gdbserver";)
 	@echo "  make <board>_bin           - Compile arduino/$(SKETCH) into arduino/bin/<board> (.elf .hex .bin)"
 	@echo "  make <board>emu            - Compile and run it in the emulator's TUI; BREAK=simple.ino:56 stops there (function | file:line | 0xADDR)"
 	@echo "  make <board>emu_headless   - No UI: SECS=$(SECS) simulated seconds, serial to stdout"
@@ -128,14 +128,10 @@ $(MAIN): $(OBJS)
 SOURCE ?= /dev/cu.usbserial-1120
 
 # Target to install Arduino CLI and necessary cores
+# Everything the build needs (host tools, arduino-cli, the pinned board cores, submodules, edb's VS Code
+# extension): config.sh, safe to run again (A31)
 install_arduino_cli:
-	brew install arduino-cli
-	# Initialize arduino-cli
-	arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json  
-	arduino-cli config add board_manager.additional_urls https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
-	arduino-cli core update-index
-	# Install arduino core avr sam esp8266 esp32 stm32
-	arduino-cli core install arduino:avr arduino:sam arduino:esp32 arduino:mbed esp8266:esp8266 esp32:esp32 STMicroelectronics:stm32
+	./config.sh
 
 # Target to compile and upload code to Arduino Nano
 nano_flash:
@@ -159,15 +155,18 @@ TEST_SECS  ?= 1
 TEST_THREADS = 6
 
 # The boards, their arduino-cli FQBNs and names; a new board is one more name, FQBN and NAME
-EMU_BOARDS  = nano mega zero due
+EMU_BOARDS  = nano mega zero due bluepill
 FQBN_nano   = arduino:avr:nano
 FQBN_mega   = arduino:avr:mega:cpu=atmega2560
 FQBN_zero   = arduino:samd:arduino_zero_native
 FQBN_due    = arduino:sam:arduino_due_x
+# dbg=enable_sym: STM32duino adds -g only from its "Debug symbols" menu (the Arduino cores always do), A32
+FQBN_bluepill = STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8,dbg=enable_sym
 NAME_nano   = Arduino Nano (ATmega328P)
 NAME_mega   = Arduino Mega 2560 (ATmega2560)
 NAME_zero   = Arduino Zero (ATSAMD21G18A, Cortex-M0+)
 NAME_due    = Arduino Due (ATSAM3X8E, Cortex-M3)
+NAME_bluepill = Blue Pill (STM32F103C8, Cortex-M3)
 # Not here: the ATtiny2313 (2 KB flash, 128 B RAM: the sketch needs 7 KB / 272 B on the Nano, A27)
 
 # BREAK=where: breakpoint(s): function | file:line | 0xADDR, e.g. BREAK=simple.ino:56
